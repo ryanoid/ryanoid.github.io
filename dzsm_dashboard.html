@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>DZSM PRO — Live Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --cyan:#00f0ff;--green:#00ff88;--red:#ff2055;--amber:#ffaa00;--purple:#bf00ff;
+  --bg:#020209;--bg2:#0a0a18;--bg3:#0f0f22;
+  --bc:rgba(0,240,255,.12);--bch:rgba(0,240,255,.35);
+  --txt:#b8dce8;--dim:rgba(184,220,232,.45);
+  --font-hdr:'Orbitron',monospace;--font-data:'Share Tech Mono',monospace;
+}
+body{background:var(--bg);color:var(--txt);font-family:var(--font-data);min-height:100vh;overflow-x:hidden}
+/* ── Animated grid background ── */
+.grid-bg{position:fixed;inset:0;z-index:0;
+  background-image:
+    linear-gradient(rgba(0,240,255,.03) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(0,240,255,.03) 1px,transparent 1px);
+  background-size:48px 48px;
+  animation:grid-drift 60s linear infinite;}
+@keyframes grid-drift{0%{background-position:0 0}100%{background-position:48px 48px}}
+.grid-bg::after{content:'';position:absolute;inset:0;
+  background:radial-gradient(ellipse at 50% 0%,rgba(0,240,255,.06) 0%,transparent 70%);}
+/* ── Scan line overlay ── */
+.scanlines{position:fixed;inset:0;z-index:1;pointer-events:none;
+  background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,.08) 2px,rgba(0,0,0,.08) 4px);}
+/* ── Main wrap ── */
+.wrap{position:relative;z-index:2;max-width:1200px;margin:0 auto;padding:20px 16px}
+/* ── Header ── */
+.hdr{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;
+  border:1px solid var(--bch);border-radius:12px;padding:14px 20px;margin-bottom:16px;
+  background:rgba(0,240,255,.03);box-shadow:0 0 32px rgba(0,240,255,.04),inset 0 1px 0 rgba(0,240,255,.08);}
+.hdr-l{display:flex;align-items:center;gap:14px}
+.title{font-family:var(--font-hdr);font-size:18px;font-weight:900;color:var(--cyan);
+  letter-spacing:4px;text-shadow:0 0 20px rgba(0,240,255,.5)}
+.title span{color:rgba(0,240,255,.4);font-weight:400}
+.sym-tag{font-size:12px;color:var(--dim);border-left:1px solid var(--bc);padding-left:14px;line-height:1.6}
+.sym-tag b{color:var(--txt);display:block;font-size:14px}
+.hdr-r{display:flex;align-items:center;gap:10px;font-size:11px;color:var(--dim)}
+.badge{display:inline-flex;align-items:center;gap:5px;font-family:var(--font-data);
+  font-size:10px;padding:3px 10px;border-radius:4px;border:1px solid;letter-spacing:1px}
+.badge-ok{background:rgba(0,255,136,.08);color:var(--green);border-color:rgba(0,255,136,.3)}
+.badge-warn{background:rgba(255,170,0,.08);color:var(--amber);border-color:rgba(255,170,0,.3)}
+.badge-err{background:rgba(255,32,85,.08);color:var(--red);border-color:rgba(255,32,85,.3)}
+.badge-dim{background:rgba(0,240,255,.04);color:var(--dim);border-color:var(--bc)}
+.pulse{width:7px;height:7px;border-radius:50%;animation:pulse 2s ease-in-out infinite}
+.pulse-ok{background:var(--green);box-shadow:0 0 6px var(--green)}
+.pulse-err{background:var(--red);box-shadow:0 0 6px var(--red)}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.5;transform:scale(0.8)}}
+/* ── Stat row ── */
+.stats-row{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:14px}
+.scard{background:var(--bg2);border:1px solid var(--bc);border-radius:10px;padding:12px 14px;
+  transition:border-color .2s;position:relative;overflow:hidden}
+.scard::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;
+  background:linear-gradient(90deg,transparent,var(--bch),transparent);opacity:.5}
+.scard:hover{border-color:var(--bch)}
+.scard-lbl{font-size:9px;letter-spacing:2px;color:var(--dim);margin-bottom:6px}
+.scard-val{font-family:var(--font-hdr);font-size:17px;font-weight:700;line-height:1}
+.scard-sub{font-size:10px;color:var(--dim);margin-top:5px}
+/* ── Main grid ── */
+.main-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.card{background:var(--bg2);border:1px solid var(--bc);border-radius:12px;padding:14px 16px;
+  position:relative;transition:border-color .2s}
+.card:hover{border-color:var(--bch)}
+.card::after{content:'';position:absolute;bottom:0;left:50%;transform:translateX(-50%);
+  width:60%;height:1px;background:linear-gradient(90deg,transparent,rgba(0,240,255,.15),transparent)}
+.card-hdr{font-size:9px;letter-spacing:2px;color:var(--dim);margin-bottom:12px;
+  display:flex;align-items:center;gap:8px}
+.card-hdr-dot{width:4px;height:4px;border-radius:50%;background:var(--cyan);
+  box-shadow:0 0 4px var(--cyan)}
+/* ── KV rows ── */
+.kv{display:flex;justify-content:space-between;align-items:center;
+  padding:5px 0;border-bottom:1px solid rgba(0,240,255,.06);font-size:12px;gap:8px}
+.kv:last-child{border-bottom:none}
+.kv-k{color:var(--dim);flex-shrink:0}
+.kv-v{font-weight:600;text-align:right}
+/* ── Colors ── */
+.c-ok{color:var(--green)}
+.c-err{color:var(--red)}
+.c-warn{color:var(--amber)}
+.c-cyan{color:var(--cyan)}
+.c-dim{color:var(--dim)}
+/* ── Regime big display ── */
+.regime-big{font-family:var(--font-hdr);font-size:22px;font-weight:900;
+  letter-spacing:4px;margin:8px 0 12px;text-shadow:0 0 16px currentColor}
+/* ── Bar charts ── */
+.bar-wrap{margin:7px 0}
+.bar-row{display:flex;justify-content:space-between;font-size:11px;margin-bottom:4px}
+.bar-track{height:5px;background:rgba(255,255,255,.05);border-radius:3px;overflow:hidden}
+.bar-fill{height:100%;border-radius:3px;transition:width 1.2s cubic-bezier(.4,0,.2,1)}
+.bar-buy{background:var(--green);box-shadow:0 0 6px rgba(0,255,136,.4)}
+.bar-sell{background:var(--red);box-shadow:0 0 6px rgba(255,32,85,.4)}
+/* ── ADX gauge bar ── */
+.adx-gauge{height:3px;background:rgba(255,255,255,.06);border-radius:2px;margin-top:3px;overflow:hidden}
+.adx-fill{height:100%;border-radius:2px;transition:width 1s ease}
+/* ── Status bar ── */
+.status-bar{background:var(--bg2);border:1px solid var(--bc);border-radius:10px;
+  padding:12px 16px;display:grid;grid-template-columns:repeat(6,1fr);gap:12px;margin-bottom:12px}
+.sb-item{text-align:center}
+.sb-lbl{font-size:9px;letter-spacing:1.5px;color:var(--dim);margin-bottom:4px}
+.sb-val{font-size:12px;font-weight:600}
+/* ── Footer ── */
+.footer{display:flex;align-items:center;justify-content:space-between;font-size:10px;
+  color:var(--dim);padding:0 2px;flex-wrap:wrap;gap:8px}
+.footer-brand{font-family:var(--font-hdr);font-size:10px;letter-spacing:2px;color:rgba(0,240,255,.3)}
+/* ── Demo banner ── */
+.demo-banner{text-align:center;font-size:11px;padding:8px;border-radius:8px;margin-bottom:14px;
+  background:rgba(255,170,0,.06);color:var(--amber);border:1px solid rgba(255,170,0,.2);
+  letter-spacing:1px;display:none}
+.demo-banner.show{display:block}
+/* ── Corner decorations ── */
+.card-corner{position:absolute;width:10px;height:10px;border-color:rgba(0,240,255,.3);border-style:solid}
+.card-corner.tl{top:6px;left:6px;border-width:1px 0 0 1px}
+.card-corner.br{bottom:6px;right:6px;border-width:0 1px 1px 0}
+@media(max-width:768px){
+  .stats-row{grid-template-columns:repeat(2,1fr)}
+  .main-grid{grid-template-columns:1fr}
+  .status-bar{grid-template-columns:repeat(3,1fr)}
+  .title{font-size:14px;letter-spacing:2px}
+}
+</style>
+</head>
+<body>
+<div class="grid-bg"></div>
+<div class="scanlines"></div>
+<div class="wrap">
+  <div class="demo-banner" id="demo-banner">DEMO DATA — pasang EA dan klik link di Telegram untuk data live</div>
+
+  <header class="hdr">
+    <div class="hdr-l">
+      <span class="title">DZSM PRO <span>v2.3</span></span>
+      <div class="sym-tag">
+        <b id="h-sym">XAUUSD · M1</b>
+        <span id="h-broker">ICMarkets · Acc 10771519</span>
+      </div>
+    </div>
+    <div class="hdr-r">
+      <span id="h-ts">—</span>
+      <span id="h-ks-badge" class="badge badge-ok"><span class="pulse pulse-ok" id="ks-pulse"></span><span id="h-ks">ACTIVE</span></span>
+    </div>
+  </header>
+
+  <div class="stats-row">
+    <div class="scard">
+      <div class="scard-lbl">BALANCE</div>
+      <div class="scard-val c-cyan" id="s-bal">$2,250.00</div>
+      <div class="scard-sub" id="s-ib">initial $2,000.00</div>
+    </div>
+    <div class="scard">
+      <div class="scard-lbl">EQUITY</div>
+      <div class="scard-val c-cyan" id="s-eq">$2,180.50</div>
+      <div class="scard-sub" id="s-eq-pct">-3.09% vs balance</div>
+    </div>
+    <div class="scard">
+      <div class="scard-lbl">FLOATING</div>
+      <div class="scard-val" id="s-flt">-$69.50</div>
+      <div class="scard-sub">open positions</div>
+    </div>
+    <div class="scard">
+      <div class="scard-lbl">DAILY P&L</div>
+      <div class="scard-val" id="s-pd">+$125.00</div>
+      <div class="scard-sub">today</div>
+    </div>
+    <div class="scard">
+      <div class="scard-lbl">TOTAL P&L</div>
+      <div class="scard-val" id="s-pt">+$250.00</div>
+      <div class="scard-sub" id="s-net">net +$250.00</div>
+    </div>
+  </div>
+
+  <div class="main-grid">
+    <div class="card">
+      <div class="card-corner tl"></div><div class="card-corner br"></div>
+      <div class="card-hdr"><span class="card-hdr-dot"></span>MARKET REGIME</div>
+      <div class="regime-big" id="c-regime">RANGING</div>
+      <div class="kv"><span class="kv-k">ADX</span><span class="kv-v" id="c-adx">22.5 · WEAK</span></div>
+      <div class="adx-gauge"><div class="adx-fill" id="adx-fill" style="width:32%;background:var(--green)"></div></div>
+      <div class="kv" style="margin-top:6px"><span class="kv-k">ATR</span><span class="kv-v c-cyan" id="c-atr">45.2 pts</span></div>
+      <div class="kv"><span class="kv-k">Baseline ATR</span><span class="kv-v c-dim" id="c-atrb">38.1 pts</span></div>
+      <div class="kv"><span class="kv-k">EMA slope</span><span class="kv-v" id="c-slp">+1.2 pts/bar</span></div>
+      <div class="kv"><span class="kv-k">Grid</span><span class="kv-v c-cyan" id="c-grd">200.0 pts · dynamic</span></div>
+    </div>
+
+    <div class="card">
+      <div class="card-corner tl"></div><div class="card-corner br"></div>
+      <div class="card-hdr"><span class="card-hdr-dot"></span>POSITIONS</div>
+      <div class="bar-wrap">
+        <div class="bar-row"><span>BUY layers</span><span class="c-ok" id="c-bl">2 / 4</span></div>
+        <div class="bar-track"><div class="bar-fill bar-buy" id="bl-bar" style="width:50%"></div></div>
+      </div>
+      <div class="bar-wrap" style="margin-top:10px">
+        <div class="bar-row"><span>SELL layers</span><span id="c-sl" class="c-dim">0 / 4</span></div>
+        <div class="bar-track"><div class="bar-fill bar-sell" id="sl-bar" style="width:0%"></div></div>
+      </div>
+      <div style="height:8px"></div>
+      <div class="kv"><span class="kv-k">Total profit</span><span class="kv-v" id="c-prof">+$18.50</span></div>
+      <div class="kv"><span class="kv-k">Next layer lot</span><span class="kv-v c-cyan" id="c-lot">0.023</span></div>
+      <div class="kv"><span class="kv-k">Martingale mode</span><span class="kv-v c-cyan" id="c-mart">EXP ×1.5</span></div>
+    </div>
+
+    <div class="card">
+      <div class="card-corner tl"></div><div class="card-corner br"></div>
+      <div class="card-hdr"><span class="card-hdr-dot"></span>NEWS FILTER</div>
+      <div class="kv"><span class="kv-k">Status</span><span class="kv-v"><span id="nws-badge" class="badge badge-ok"><span class="pulse pulse-ok" id="nws-pulse"></span><span id="nws-txt">CLEAR</span></span></span></div>
+      <div class="kv"><span class="kv-k">Filter</span><span class="kv-v c-dim" id="c-ncfg">HIGH + MEDIUM</span></div>
+      <div class="kv"><span class="kv-k">Window</span><span class="kv-v c-dim">±45 / 45 menit</span></div>
+      <div class="kv"><span class="kv-k">Event</span><span class="kv-v c-warn" id="c-nevt" style="font-size:11px;word-break:break-all">—</span></div>
+    </div>
+
+    <div class="card">
+      <div class="card-corner tl"></div><div class="card-corner br"></div>
+      <div class="card-hdr"><span class="card-hdr-dot"></span>DEPOSIT &amp; WITHDRAW</div>
+      <div class="kv"><span class="kv-k">Total deposit</span><span class="kv-v c-cyan" id="c-dep">$2,000.00</span></div>
+      <div class="kv"><span class="kv-k">Total withdraw</span><span class="kv-v" id="c-wd">$0.00</span></div>
+      <div style="border-top:1px solid rgba(0,240,255,.08);margin:8px 0"></div>
+      <div class="kv"><span class="kv-k">Net P&L bersih</span><span class="kv-v" id="c-net">+$250.00</span></div>
+      <div class="kv"><span class="kv-k">EP drawdown limit</span><span class="kv-v c-warn" id="c-epl">$300.00 / day</span></div>
+      <div class="kv"><span class="kv-k">EP status</span><span class="kv-v" id="c-ep">NO BLOCK</span></div>
+    </div>
+  </div>
+
+  <div class="status-bar">
+    <div class="sb-item"><div class="sb-lbl">RUNTIME</div><div class="sb-val c-dim" id="sb-rt">—</div></div>
+    <div class="sb-item"><div class="sb-lbl">MARTINGALE</div><div class="sb-val c-cyan" id="sb-mart">—</div></div>
+    <div class="sb-item"><div class="sb-lbl">SESSION</div><div class="sb-val" id="sb-tfs">—</div></div>
+    <div class="sb-item"><div class="sb-lbl">TRAILING</div><div class="sb-val" id="sb-trl">—</div></div>
+    <div class="sb-item"><div class="sb-lbl">EP BLOCK</div><div class="sb-val" id="sb-ep">NO</div></div>
+    <div class="sb-item"><div class="sb-lbl">MIN PROFIT</div><div class="sb-val c-ok" id="sb-mnp">$100.00</div></div>
+  </div>
+
+  <footer class="footer">
+    <span class="footer-brand">◈ DZSM PRO · GSALGO QUANTUM ALGORITHMS</span>
+    <span id="f-ts" style="letter-spacing:1px"></span>
+    <span>Server Time</span>
+  </footer>
+</div>
+
+<script>
+(function(){
+  var DEMO={ts:"",acc:"10771519",broker:"ICMarkets",sym:"XAUUSD",tf:"M1",ks:"ACTIVE",
+    bal:2250,eq:2180.5,flt:-69.5,pd:125,pt:250,ib:2000,dep:2000,wd:0,net:250,
+    bl:2,sl:0,ml:4,reg:"RANGING",adx:22.5,adxl:"WEAK",atr:45.2,atrb:38.1,slp:1.2,grd:200,
+    nws:"CLEAR",nevt:"",ncfg:"H+M ±45/45m",rt:"2d 05h 30m",mart:"EXP ×1.5 max4",
+    ep:false,tfs:"08:00-20:00",tfa:true,trl:true,mnp:100,epl:300,flt_prof:18.5};
+  var D=Object.assign({},DEMO);
+  var isDemo=true;
+  try{
+    var h=window.location.hash.slice(1);
+    if(h){var p=JSON.parse(atob(h));Object.assign(D,p);isDemo=false;}
+  }catch(e){}
+  if(isDemo)document.getElementById('demo-banner').classList.add('show');
+
+  function $id(id){return document.getElementById(id);}
+  function set(id,v){var e=$id(id);if(e)e.textContent=v;}
+  function cls(id,c){var e=$id(id);if(e)e.className=c;}
+  function setColor(id,css){var e=$id(id);if(e)e.style.color=css;}
+
+  function fmt(v,sign){
+    if(v==null)return '—';
+    var a=Math.abs(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+    if(sign)return (v>=0?'+':'-')+'$'+a;
+    return '$'+a;
+  }
+
+  // Header
+  set('h-ts',D.ts||new Date().toISOString().slice(0,16).replace('T',' '));
+  set('f-ts',D.ts||'');
+  set('h-sym',(D.sym||'XAUUSD')+' · '+(D.tf||'M1'));
+  set('h-broker',(D.broker||'—')+' · Acc '+(D.acc||'—'));
+  var ks=D.ks||'ACTIVE';
+  set('h-ks',ks);
+  cls('h-ks-badge','badge '+(ks==='ACTIVE'?'badge-ok':ks==='LOCKED'?'badge-warn':'badge-err'));
+  var ksp=$id('ks-pulse');
+  if(ksp)ksp.className='pulse '+(ks==='ACTIVE'?'pulse-ok':'pulse-err');
+
+  // Stats
+  set('s-bal',fmt(D.bal));
+  set('s-eq',fmt(D.eq));
+  set('s-ib','initial '+fmt(D.ib));
+  var eqPct=D.bal>0?((D.eq/D.bal-1)*100).toFixed(2):'0.00';
+  set('s-eq-pct',eqPct+'% vs balance');
+  setColor('s-eq-pct',parseFloat(eqPct)>=0?'var(--green)':'var(--red)');
+
+  var fltEl=$id('s-flt');
+  if(fltEl){fltEl.textContent=fmt(D.flt,true);fltEl.style.color=D.flt>=0?'var(--green)':'var(--red)';}
+  var pdEl=$id('s-pd');
+  if(pdEl){pdEl.textContent=fmt(D.pd,true);pdEl.style.color=D.pd>=0?'var(--green)':'var(--red)';}
+  var ptEl=$id('s-pt');
+  if(ptEl){ptEl.textContent=fmt(D.pt,true);ptEl.style.color=D.pt>=0?'var(--green)':'var(--red)';}
+  set('s-net','net '+fmt(D.net,true));
+  setColor('s-net',D.net>=0?'var(--green)':'var(--red)');
+
+  // Regime
+  var reg=D.reg||'RANGING';
+  var regEl=$id('c-regime');
+  if(regEl){
+    regEl.textContent=reg;
+    regEl.style.color=reg==='RANGING'?'var(--green)':reg==='TRENDING'?'var(--amber)':'var(--red)';
+    regEl.style.textShadow='0 0 20px '+regEl.style.color;
+  }
+  var adxPct=Math.min((D.adx||0)/60*100,100);
+  set('c-adx',(D.adx||0).toFixed(1)+' · '+(D.adxl||'—'));
+  var afEl=$id('adx-fill');
+  if(afEl){
+    afEl.style.width=adxPct+'%';
+    afEl.style.background=(D.adx>=40)?'var(--red)':(D.adx>=20)?'var(--amber)':'var(--green)';
+  }
+  set('c-atr',(D.atr||0).toFixed(1)+' pts');
+  set('c-atrb',(D.atrb||0).toFixed(1)+' pts baseline');
+  var slpEl=$id('c-slp');
+  if(slpEl){
+    var s=D.slp||0;slpEl.textContent=(s>=0?'+':'')+s.toFixed(1)+' pts/bar';
+    slpEl.style.color=s>=0?'var(--green)':'var(--red)';
+  }
+  set('c-grd',(D.grd||0).toFixed(1)+' pts · '+(D.grd>0?'dynamic':'fixed'));
+
+  // Positions
+  var bl=D.bl||0,sl=D.sl||0,ml=D.ml||5;
+  set('c-bl',bl+' / '+ml);
+  setColor('c-bl',bl>0?'var(--green)':'var(--dim)');
+  set('c-sl',sl+' / '+ml);
+  setColor('c-sl',sl>0?'var(--red)':'var(--dim)');
+  var blb=$id('bl-bar'),slb=$id('sl-bar');
+  if(blb)blb.style.width=(ml>0?bl/ml*100:0)+'%';
+  if(slb)slb.style.width=(ml>0?sl/ml*100:0)+'%';
+  var profEl=$id('c-prof');
+  if(profEl){profEl.textContent=fmt(D.flt_prof||0,true);profEl.style.color=(D.flt_prof||0)>=0?'var(--green)':'var(--red)';}
+  set('c-mart',D.mart||'—');
+
+  // News
+  var nws=D.nws||'CLEAR';
+  set('nws-txt',nws);
+  cls('nws-badge','badge '+(nws==='CLEAR'?'badge-ok':'badge-err'));
+  var np=$id('nws-pulse');
+  if(np)np.className='pulse '+(nws==='CLEAR'?'pulse-ok':'pulse-err');
+  set('c-ncfg',D.ncfg||'—');
+  set('c-nevt',D.nevt&&D.nevt.length>0?D.nevt:'—');
+
+  // Deposit / WD
+  set('c-dep',fmt(D.dep||0));
+  var wdEl=$id('c-wd');
+  if(wdEl){wdEl.textContent=fmt(D.wd||0);wdEl.style.color=(D.wd||0)>0?'var(--amber)':'var(--dim)';}
+  var netEl=$id('c-net');
+  if(netEl){netEl.textContent=fmt(D.net,true);netEl.style.color=(D.net||0)>=0?'var(--green)':'var(--red)';}
+  set('c-epl',fmt(D.epl||0)+' / day');
+  var epEl=$id('c-ep');
+  if(epEl){
+    epEl.textContent=D.ep?'BLOCKED':'NO BLOCK';
+    epEl.style.color=D.ep?'var(--red)':'var(--green)';
+  }
+
+  // Status bar
+  set('sb-rt',D.rt||'—');
+  set('sb-mart',D.mart||'—');
+  var tfsEl=$id('sb-tfs');
+  if(tfsEl){tfsEl.textContent=D.tfs||'—';tfsEl.style.color=D.tfa?'var(--green)':'var(--dim)';}
+  var trlEl=$id('sb-trl');
+  if(trlEl){trlEl.textContent=D.trl?'ON':'OFF';trlEl.style.color=D.trl?'var(--green)':'var(--dim)';}
+  var sbepEl=$id('sb-ep');
+  if(sbepEl){sbepEl.textContent=D.ep?'BLOCKED':'NO';sbepEl.style.color=D.ep?'var(--red)':'var(--green)';}
+  set('sb-mnp',fmt(D.mnp||0));
+
+  // Animate numbers counting up
+  function animNum(id,target,prefix,suffix,dec,duration){
+    var el=$id(id);if(!el)return;
+    var start=0,startTime=null;
+    function step(ts){
+      if(!startTime)startTime=ts;
+      var p=Math.min((ts-startTime)/duration,1);
+      var ease=1-Math.pow(1-p,3);
+      var val=start+(target-start)*ease;
+      var abs=Math.abs(val).toLocaleString('en-US',{minimumFractionDigits:dec,maximumFractionDigits:dec});
+      el.textContent=prefix+(val<0?'-':'')+abs+suffix;
+      if(p<1)requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+  }
+  setTimeout(function(){
+    animNum('s-bal',D.bal,'$','',2,1200);
+    animNum('s-eq',D.eq,'$','',2,1200);
+  },200);
+})();
+</script>
+</body>
+</html>
